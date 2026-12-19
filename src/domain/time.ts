@@ -1,0 +1,49 @@
+import type { Lang } from "../i18n";
+
+// Every time on screen is shop time, whatever the phone's own zone.
+const SHOP_TZ = "Europe/Istanbul";
+const LOCALE: Record<Lang, string> = { tr: "tr-TR", en: "en-GB" };
+
+export function istanbulDate(instant: Date): string {
+  // en-CA formats as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: SHOP_TZ }).format(instant);
+}
+
+export function addDays(day: string, count: number): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
+}
+
+export function formatTime(iso: string, lang: Lang): string {
+  return new Intl.DateTimeFormat(LOCALE[lang], {
+    timeZone: SHOP_TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+}
+
+/** A calendar day (no time) split for the header; noon UTC keeps it on the same date. */
+export function dayParts(day: string, lang: Lang): { weekday: string; day: string; month: string } {
+  const date = new Date(`${day}T12:00:00Z`);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(LOCALE[lang], { timeZone: "UTC", ...options }).format(date);
+  return {
+    weekday: part({ weekday: "long" }),
+    day: part({ day: "numeric" }),
+    month: part({ month: "long" }),
+  };
+}
+
+/** Minutes after local midnight in Istanbul. */
+export function istanbulMinutes(iso: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: SHOP_TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const value = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return value("hour") * 60 + value("minute");
+}
