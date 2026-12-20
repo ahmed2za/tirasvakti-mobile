@@ -6,4 +6,6 @@ module.exports = {
   preset: "jest-expo",
   collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/**/*.test.{ts,tsx}", "!src/test/**"],
   coverageThreshold: { global: { lines: 90 } },
+  // On a cold cache (as on CI) the first screen test also pays for transforming React Native.
+  testTimeout: 15000,
 };
