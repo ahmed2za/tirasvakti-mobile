@@ -1,0 +1,77 @@
+import type { AdminBarber, AdminBooking, AdminService } from "../api/types";
+
+export type Load =
+  | { status: "loading" }
+  | {
+      status: "ready";
+      barbers: AdminBarber[];
+      services: AdminService[];
+      bookings: AdminBooking[];
+    }
+  | { status: "error"; code: string };
+
+export interface BookState {
+  /** YYYY-MM-DD in Istanbul. */
+  day: string;
+  barberId: number | null;
+  load: Load;
+}
+
+export type BookAction =
+  | { type: "day"; day: string }
+  | { type: "barber"; id: number }
+  | {
+      type: "loaded";
+      barbers: AdminBarber[];
+      services: AdminService[];
+      bookings: AdminBooking[];
+    }
+  | { type: "failed"; code: string }
+  | { type: "reload" };
+
+export function initialBook(today: string): BookState {
+  return { day: today, barberId: null, load: { status: "loading" } };
+}
+
+function onShift(barbers: AdminBarber[]): AdminBarber[] {
+  return barbers.filter((b) => b.is_active).sort((a, b) => a.position - b.position);
+}
+
+export function bookReducer(state: BookState, action: BookAction): BookState {
+  switch (action.type) {
+    case "day":
+      return { ...state, day: action.day, load: { status: "loading" } };
+    case "barber":
+      return { ...state, barberId: action.id };
+    case "loaded": {
+      const { barbers, services, bookings } = action;
+      const shown = onShift(barbers);
+      // A barber made inactive on the web since the last load falls back to the first one.
+      const keep = shown.some((b) => b.id === state.barberId);
+      return {
+        ...state,
+        barberId: keep ? state.barberId : (shown[0]?.id ?? null),
+        load: { status: "ready", barbers, services, bookings },
+      };
+    }
+    case "failed":
+      return { ...state, load: { status: "error", code: action.code } };
+    case "reload":
+      return { ...state, load: { status: "loading" } };
+  }
+}
+
+export function activeBarbers(state: BookState): AdminBarber[] {
+  return state.load.status === "ready" ? onShift(state.load.barbers) : [];
+}
+
+export function visible(state: BookState): { active: AdminBooking[]; cancelled: AdminBooking[] } {
+  if (state.load.status !== "ready") return { active: [], cancelled: [] };
+  const mine = state.load.bookings
+    .filter((b) => b.barber_id === state.barberId)
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  return {
+    active: mine.filter((b) => b.status === "active"),
+    cancelled: mine.filter((b) => b.status === "cancelled"),
+  };
+}
