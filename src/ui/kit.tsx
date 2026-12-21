@@ -11,7 +11,13 @@ interface ButtonProps {
   accessibilityLabel?: string;
 }
 
-export function Button({ label, onPress, kind = "primary", disabled, accessibilityLabel }: ButtonProps) {
+export function Button({
+  label,
+  onPress,
+  kind = "primary",
+  disabled,
+  accessibilityLabel,
+}: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -74,6 +80,12 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.7 },
   buttonText: { fontFamily: fonts.textBold, fontSize: 17, color: colors.accent },
   buttonTextOnColor: { color: colors.paper },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space[4], padding: space[5] },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space[4],
+    padding: space[5],
+  },
   message: { fontFamily: fonts.text, fontSize: 17, color: colors.inkSoft, textAlign: "center" },
 });

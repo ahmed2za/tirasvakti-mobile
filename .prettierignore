@@ -1,0 +1,4 @@
+coverage
+dist
+.expo
+package-lock.json

@@ -1,0 +1,261 @@
+import { useCallback, useEffect, useReducer, useState } from "react";
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+import { ApiError } from "../api/client";
+import type { Api } from "../api/client";
+import type { AdminBooking, AdminService } from "../api/types";
+import { addDays, dayParts, formatTime, istanbulDate } from "../domain/time";
+import { useLang } from "../i18n";
+import type { Lang, Translate } from "../i18n";
+import { activeBarbers, bookReducer, initialBook, visible } from "../state/book";
+import { Button, Empty, ErrorState, Loading } from "./kit";
+import { colors, fonts, space, TOUCH } from "./theme";
+
+interface Props {
+  api: Pick<Api, "barbers" | "services" | "bookings" | "cancel">;
+  now: () => Date;
+  onExpired: () => void;
+  onSignOut: () => void;
+}
+
+export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
+  const { t, lang } = useLang();
+  const [state, dispatch] = useReducer(bookReducer, istanbulDate(now()), initialBook);
+  const [showCancelled, setShowCancelled] = useState(false);
+  const loading = state.load.status === "loading";
+
+  useEffect(() => {
+    if (!loading) return;
+    // Answers for a day the owner has already left are dropped.
+    let current = true;
+    Promise.all([api.barbers(), api.services(), api.bookings(state.day)]).then(
+      ([barbers, services, bookings]) => {
+        if (current) dispatch({ type: "loaded", barbers, services, bookings });
+      },
+      (error: unknown) => {
+        if (!current) return;
+        const code = error instanceof ApiError ? error.code : "generic";
+        if (code === "unauthorized") onExpired();
+        else dispatch({ type: "failed", code });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [api, state.day, loading, onExpired]);
+
+  const reload = useCallback(() => {
+    dispatch({ type: "reload" });
+  }, []);
+  const goTo = (day: string) => {
+    dispatch({ type: "day", day });
+  };
+
+  const parts = dayParts(state.day, lang);
+  const barbers = activeBarbers(state);
+  const { active, cancelled } = visible(state);
+  const services = state.load.status === "ready" ? state.load.services : [];
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.top}>
+        <Text accessibilityRole="header" style={styles.title}>
+          {t("book.day", parts)}
+        </Text>
+        <Button kind="plain" label={t("book.logout")} onPress={onSignOut} />
+      </View>
+      <View style={styles.dayNav}>
+        <Button
+          kind="plain"
+          label={t("book.prev")}
+          onPress={() => {
+            goTo(addDays(state.day, -1));
+          }}
+        />
+        <Button
+          kind="plain"
+          label={t("book.today")}
+          onPress={() => {
+            goTo(istanbulDate(now()));
+          }}
+        />
+        <Button
+          kind="plain"
+          label={t("book.next")}
+          onPress={() => {
+            goTo(addDays(state.day, 1));
+          }}
+        />
+      </View>
+      {barbers.length > 0 && (
+        <ScrollView
+          horizontal
+          style={styles.chips}
+          contentContainerStyle={styles.chipsRow}
+          accessibilityLabel={t("book.barbers")}
+        >
+          {barbers.map((b) => {
+            const selected = b.id === state.barberId;
+            return (
+              <Pressable
+                key={b.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  dispatch({ type: "barber", id: b.id });
+                }}
+                style={[styles.chip, selected && styles.chipOn]}
+              >
+                <Text style={[styles.chipText, selected && styles.chipTextOn]}>{b.name}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
+      {state.load.status === "loading" && <Loading />}
+      {state.load.status === "error" && <ErrorState code={state.load.code} onRetry={reload} />}
+      {state.load.status === "ready" && (
+        <FlatList
+          data={active}
+          keyExtractor={(b) => b.id}
+          refreshControl={
+            <RefreshControl refreshing={false} onRefresh={reload} colors={[colors.accent]} />
+          }
+          renderItem={({ item }) => <Row entry={item} services={services} lang={lang} t={t} />}
+          ListEmptyComponent={
+            <Empty text={t(barbers.length === 0 ? "book.noBarbers" : "book.empty")} />
+          }
+          contentContainerStyle={styles.list}
+          ListFooterComponent={
+            cancelled.length > 0 ? (
+              <View style={styles.cancelled}>
+                <Button
+                  kind="plain"
+                  label={t("book.cancelled", { count: String(cancelled.length) })}
+                  onPress={() => {
+                    setShowCancelled((open) => !open);
+                  }}
+                />
+                {showCancelled &&
+                  cancelled.map((b) => (
+                    <Row key={b.id} entry={b} services={services} lang={lang} t={t} />
+                  ))}
+              </View>
+            ) : undefined
+          }
+        />
+      )}
+    </View>
+  );
+}
+
+interface RowProps {
+  entry: AdminBooking;
+  services: AdminService[];
+  lang: Lang;
+  t: Translate;
+}
+
+function serviceName(entry: AdminBooking, services: AdminService[], lang: Lang): string | null {
+  const service = services.find((s) => s.id === entry.service_id);
+  if (service === undefined) return null;
+  return lang === "tr" ? service.name_tr : service.name_en;
+}
+
+function Row({ entry, services, lang, t }: RowProps) {
+  const start = formatTime(entry.start, lang);
+  const end = formatTime(entry.end, lang);
+  const isBreak = entry.kind === "block";
+  const title = isBreak ? t("book.break") : (entry.customer_name ?? "");
+  const service = isBreak ? null : serviceName(entry, services, lang);
+  const gone = entry.status === "cancelled";
+  const label = [
+    t("book.span", { start, end }),
+    title,
+    service,
+    gone ? t("entry.cancelledBadge") : null,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} style={styles.row}>
+      <View style={styles.margin}>
+        <Text style={styles.hour}>{start}</Text>
+      </View>
+      <View style={[styles.entry, isBreak && styles.break, gone && styles.gone]}>
+        <Text style={styles.span}>{`${start} - ${end}`}</Text>
+        <Text style={styles.name}>{title}</Text>
+        {service !== null && <Text style={styles.service}>{service}</Text>}
+        {gone && <Text style={styles.badge}>{t("entry.cancelledBadge")}</Text>}
+      </View>
+    </Pressable>
+  );
+}
+
+const tabular = { fontVariant: ["tabular-nums" as const] };
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.paper },
+  top: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space[2],
+    paddingHorizontal: space[4],
+    paddingTop: space[6],
+  },
+  title: { flexShrink: 1, fontFamily: fonts.display, fontSize: 24, color: colors.ink },
+  dayNav: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: space[2] },
+  chips: { flexGrow: 0, borderBottomWidth: 1, borderColor: colors.line },
+  chipsRow: { gap: space[2], padding: space[3] },
+  chip: {
+    minHeight: TOUCH,
+    justifyContent: "center",
+    paddingHorizontal: space[4],
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  chipOn: { backgroundColor: colors.accent },
+  chipText: { fontFamily: fonts.textBold, fontSize: 17, color: colors.accent },
+  chipTextOn: { color: colors.paper },
+  list: { flexGrow: 1, paddingBottom: space[6] },
+  row: { flexDirection: "row", minHeight: TOUCH },
+  // The red rule of a paper notebook; the start hour sits in it.
+  margin: {
+    width: 64,
+    alignItems: "flex-end",
+    paddingRight: space[2],
+    paddingTop: space[3],
+    borderRightWidth: 2,
+    borderColor: colors.margin,
+  },
+  hour: { fontFamily: fonts.textBold, fontSize: 15, color: colors.inkSoft, ...tabular },
+  entry: {
+    flex: 1,
+    margin: space[2],
+    padding: space[3],
+    borderRadius: 6,
+    backgroundColor: colors.accentWash,
+  },
+  break: {
+    backgroundColor: colors.paperDeep,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: colors.inkFaint,
+  },
+  gone: { backgroundColor: colors.paperDeep },
+  span: { fontFamily: fonts.text, fontSize: 15, color: colors.inkSoft, ...tabular },
+  name: { fontFamily: fonts.textBold, fontSize: 17, color: colors.ink },
+  service: { fontFamily: fonts.text, fontSize: 15, color: colors.inkSoft },
+  badge: { fontFamily: fonts.textBold, fontSize: 15, color: colors.danger },
+  cancelled: { padding: space[2] },
+});

@@ -18,10 +18,6 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "plugins": [
-      "expo-font",
-      "expo-secure-store",
-      "expo-asset"
-    ]
+    "plugins": ["expo-font", "expo-secure-store", "expo-asset"]
   }
 }

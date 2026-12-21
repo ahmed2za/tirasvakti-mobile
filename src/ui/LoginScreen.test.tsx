@@ -6,7 +6,10 @@ import { LoginScreen } from "./LoginScreen";
 
 function setup(signIn: jest.Mock<Promise<string>, [string, string]>, notice?: "login.expired") {
   const onSignedIn = jest.fn<undefined, [string]>();
-  return { onSignedIn, view: renderIn(<LoginScreen api={{ signIn }} onSignedIn={onSignedIn} notice={notice} />) };
+  return {
+    onSignedIn,
+    view: renderIn(<LoginScreen api={{ signIn }} onSignedIn={onSignedIn} notice={notice} />),
+  };
 }
 
 async function fillAndSubmit() {
@@ -42,7 +45,9 @@ test.each([
 });
 
 test("an unexpected failure shows the generic message", async () => {
-  const signIn = jest.fn<Promise<string>, [string, string]>(() => Promise.reject(new Error("boom")));
+  const signIn = jest.fn<Promise<string>, [string, string]>(() =>
+    Promise.reject(new Error("boom")),
+  );
   const { view } = setup(signIn);
   await view;
   await fillAndSubmit();

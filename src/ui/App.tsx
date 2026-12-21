@@ -29,6 +29,11 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper },
+  screen: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.paper,
+  },
   title: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
 });

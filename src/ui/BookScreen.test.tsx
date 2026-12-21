@@ -1,0 +1,139 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+
+import { ApiError } from "../api/client";
+import { booking } from "../test/data";
+import { fakeApi } from "../test/fakeApi";
+import { renderIn } from "../test/render";
+import { BookScreen } from "./BookScreen";
+
+// 01:30 on 18 December in Istanbul, still the 17th in New York where the tests run.
+const NOW = new Date("2026-12-17T22:30:00Z");
+
+async function show(api = fakeApi(), lang: "tr" | "en" = "tr") {
+  const onExpired = jest.fn();
+  const onSignOut = jest.fn();
+  await renderIn(
+    <BookScreen api={api} now={() => NOW} onExpired={onExpired} onSignOut={onSignOut} />,
+    lang,
+  );
+  return { api, onExpired, onSignOut };
+}
+
+test("shows the Istanbul day and the first barber's entries", async () => {
+  const { api } = await show();
+  expect(await screen.findByText("Ali Yılmaz")).toBeOnTheScreen();
+  expect(screen.getByRole("header", { name: "Cuma, 18 Aralık" })).toBeOnTheScreen();
+  expect(api.bookings).toHaveBeenCalledWith("2026-12-18");
+  expect(screen.getByText("09:00 - 09:30")).toBeOnTheScreen();
+  expect(screen.getByText("Saç kesimi")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Ahmet" })).toBeSelected();
+});
+
+test("shows loading until the answers arrive", async () => {
+  const api = fakeApi();
+  api.bookings.mockReturnValue(new Promise(() => undefined));
+  await show(api);
+  expect(screen.getByLabelText("Yükleniyor")).toBeOnTheScreen();
+});
+
+test("a break reads Mola", async () => {
+  await show(
+    fakeApi([
+      booking({ kind: "block", customer_name: null, customer_phone: null, service_id: null }),
+    ]),
+  );
+  expect(await screen.findByText("Mola")).toBeOnTheScreen();
+});
+
+test("an empty day says so", async () => {
+  await show(fakeApi([]));
+  expect(await screen.findByText("Bu gün için kayıt yok.")).toBeOnTheScreen();
+});
+
+test("a shop with no barbers says where to add them", async () => {
+  const api = fakeApi([]);
+  api.barbers.mockResolvedValue([]);
+  await show(api);
+  expect(
+    await screen.findByText(
+      "Henüz berber yok. Berberleri web sitesindeki Ayarlar sayfasından ekleyin.",
+    ),
+  ).toBeOnTheScreen();
+});
+
+test("an error offers a retry that reloads", async () => {
+  const api = fakeApi();
+  api.bookings.mockRejectedValueOnce(new ApiError(0, "network"));
+  await show(api);
+  expect(
+    await screen.findByText("Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin."),
+  ).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Tekrar dene" }));
+  expect(await screen.findByText("Ali Yılmaz")).toBeOnTheScreen();
+});
+
+test("an unexpected failure shows the generic message", async () => {
+  const api = fakeApi();
+  api.barbers.mockRejectedValueOnce(new Error("boom"));
+  await show(api);
+  expect(await screen.findByText("Bir sorun oldu. Biraz sonra tekrar deneyin.")).toBeOnTheScreen();
+});
+
+test("previous, next and today move the day and refetch", async () => {
+  const { api } = await show();
+  await screen.findByText("Ali Yılmaz");
+  await fireEvent.press(screen.getByRole("button", { name: "Sonraki gün" }));
+  expect(await screen.findByRole("header", { name: "Cumartesi, 19 Aralık" })).toBeOnTheScreen();
+  expect(api.bookings).toHaveBeenLastCalledWith("2026-12-19");
+  await fireEvent.press(screen.getByRole("button", { name: "Önceki gün" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Önceki gün" }));
+  expect(api.bookings).toHaveBeenLastCalledWith("2026-12-17");
+  await fireEvent.press(screen.getByRole("button", { name: "Bugün" }));
+  expect(api.bookings).toHaveBeenLastCalledWith("2026-12-18");
+  await screen.findByText("Ali Yılmaz");
+});
+
+test("picking another barber shows only theirs", async () => {
+  await show(fakeApi([booking(), booking({ id: "b2", barber_id: 2, customer_name: "Veli Kaya" })]));
+  await screen.findByText("Ali Yılmaz");
+  expect(screen.queryByText("Veli Kaya")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Mehmet" }));
+  expect(screen.getByText("Veli Kaya")).toBeOnTheScreen();
+  expect(screen.queryByText("Ali Yılmaz")).toBeNull();
+});
+
+test("cancelled entries are listed apart under a toggle", async () => {
+  await show(
+    fakeApi([booking(), booking({ id: "b2", status: "cancelled", customer_name: "Veli Kaya" })]),
+  );
+  await screen.findByText("Ali Yılmaz");
+  expect(screen.queryByText("Veli Kaya")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "İptal edilenler (1)" }));
+  const row = screen.getByText("Veli Kaya");
+  expect(row).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: /Veli Kaya/ })).toHaveAccessibleName(/İptal edildi/);
+});
+
+test("an expired session calls onExpired", async () => {
+  const api = fakeApi();
+  api.barbers.mockRejectedValue(new ApiError(401, "unauthorized"));
+  const { onExpired } = await show(api);
+  await waitFor(() => {
+    expect(onExpired).toHaveBeenCalledTimes(1);
+  });
+});
+
+test("sign out is a button", async () => {
+  const { onSignOut } = await show();
+  await screen.findByText("Ali Yılmaz");
+  await fireEvent.press(screen.getByRole("button", { name: "Çıkış" }));
+  expect(onSignOut).toHaveBeenCalledTimes(1);
+});
+
+test("rows read well to a screen reader, in English too", async () => {
+  await show(fakeApi(), "en");
+  const row = await screen.findByRole("button", { name: /Ali Yılmaz/ });
+  expect(row).toHaveAccessibleName("09:00 to 09:30, Ali Yılmaz, Haircut");
+  expect(within(row).getByText("Haircut")).toBeOnTheScreen();
+  expect(screen.getByRole("header", { name: "Friday, 18 December" })).toBeOnTheScreen();
+});

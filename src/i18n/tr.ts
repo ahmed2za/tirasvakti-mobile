@@ -14,6 +14,8 @@ export const tr = {
   "book.empty": "Bu gün için kayıt yok.",
   "book.break": "Mola",
   "book.cancelled": "İptal edilenler ({count})",
+  "book.day": "{weekday}, {day} {month}",
+  "book.span": "{start} ile {end} arası",
   "entry.time": "Saat",
   "entry.name": "Ad soyad",
   "entry.phone": "Telefon",

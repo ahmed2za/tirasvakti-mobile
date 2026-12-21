@@ -33,6 +33,10 @@ describe("calendar days", () => {
       day: "14",
       month: "Aralık",
     });
-    expect(dayParts("2026-12-14", "en")).toEqual({ weekday: "Monday", day: "14", month: "December" });
+    expect(dayParts("2026-12-14", "en")).toEqual({
+      weekday: "Monday",
+      day: "14",
+      month: "December",
+    });
   });
 });

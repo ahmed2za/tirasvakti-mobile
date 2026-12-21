@@ -16,6 +16,8 @@ export const en: Record<MessageKey, string> = {
   "book.empty": "Nothing booked on this day.",
   "book.break": "Break",
   "book.cancelled": "Cancelled ({count})",
+  "book.day": "{weekday}, {day} {month}",
+  "book.span": "{start} to {end}",
   "entry.time": "Time",
   "entry.name": "Full name",
   "entry.phone": "Phone",

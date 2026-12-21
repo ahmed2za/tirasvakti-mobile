@@ -59,7 +59,9 @@ test("bookings asks for one day and cancel posts an empty JSON body", async () =
 
 test("signOut posts to /logout and accepts an empty 204", async () => {
   const fetchFn = fakeFetch(204, "");
-  await expect(createApi("http://api.test", () => "tok", fetchFn).signOut()).resolves.toBeUndefined();
+  await expect(
+    createApi("http://api.test", () => "tok", fetchFn).signOut(),
+  ).resolves.toBeUndefined();
   expect(sent(fetchFn).url).toBe("http://api.test/api/admin/logout");
 });
 
