@@ -137,3 +137,15 @@ test("rows read well to a screen reader, in English too", async () => {
   expect(within(row).getByText("Haircut")).toBeOnTheScreen();
   expect(screen.getByRole("header", { name: "Friday, 18 December" })).toBeOnTheScreen();
 });
+
+test("pressing an entry opens it, and cancelling reloads the day", async () => {
+  const { api } = await show();
+  await fireEvent.press(await screen.findByRole("button", { name: /Ali Yılmaz/ }));
+  await fireEvent.press(screen.getByRole("button", { name: "Kaydı iptal et" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Evet, iptal et" }));
+  expect(api.cancel).toHaveBeenCalledWith("b1");
+  await waitFor(() => {
+    expect(api.bookings).toHaveBeenCalledTimes(2);
+  });
+  expect(screen.queryByRole("button", { name: "Evet, iptal et" })).toBeNull();
+});

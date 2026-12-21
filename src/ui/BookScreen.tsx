@@ -16,6 +16,8 @@ import { addDays, dayParts, formatTime, istanbulDate } from "../domain/time";
 import { useLang } from "../i18n";
 import type { Lang, Translate } from "../i18n";
 import { activeBarbers, bookReducer, initialBook, visible } from "../state/book";
+import { serviceName } from "./entry";
+import { EntrySheet } from "./EntrySheet";
 import { Button, Empty, ErrorState, Loading } from "./kit";
 import { colors, fonts, space, TOUCH } from "./theme";
 
@@ -30,6 +32,7 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
   const { t, lang } = useLang();
   const [state, dispatch] = useReducer(bookReducer, istanbulDate(now()), initialBook);
   const [showCancelled, setShowCancelled] = useState(false);
+  const [selected, setSelected] = useState<AdminBooking | null>(null);
   const loading = state.load.status === "loading";
 
   useEffect(() => {
@@ -129,7 +132,9 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
           refreshControl={
             <RefreshControl refreshing={false} onRefresh={reload} colors={[colors.accent]} />
           }
-          renderItem={({ item }) => <Row entry={item} services={services} lang={lang} t={t} />}
+          renderItem={({ item }) => (
+            <Row entry={item} services={services} lang={lang} t={t} onOpen={setSelected} />
+          )}
           ListEmptyComponent={
             <Empty text={t(barbers.length === 0 ? "book.noBarbers" : "book.empty")} />
           }
@@ -146,11 +151,30 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
                 />
                 {showCancelled &&
                   cancelled.map((b) => (
-                    <Row key={b.id} entry={b} services={services} lang={lang} t={t} />
+                    <Row
+                      key={b.id}
+                      entry={b}
+                      services={services}
+                      lang={lang}
+                      t={t}
+                      onOpen={setSelected}
+                    />
                   ))}
               </View>
             ) : undefined
           }
+        />
+      )}
+      {selected !== null && (
+        <EntrySheet
+          entry={selected}
+          services={services}
+          api={api}
+          onExpired={onExpired}
+          onClose={(changed) => {
+            setSelected(null);
+            if (changed) reload();
+          }}
         />
       )}
     </View>
@@ -162,15 +186,10 @@ interface RowProps {
   services: AdminService[];
   lang: Lang;
   t: Translate;
+  onOpen: (entry: AdminBooking) => void;
 }
 
-function serviceName(entry: AdminBooking, services: AdminService[], lang: Lang): string | null {
-  const service = services.find((s) => s.id === entry.service_id);
-  if (service === undefined) return null;
-  return lang === "tr" ? service.name_tr : service.name_en;
-}
-
-function Row({ entry, services, lang, t }: RowProps) {
+function Row({ entry, services, lang, t, onOpen }: RowProps) {
   const start = formatTime(entry.start, lang);
   const end = formatTime(entry.end, lang);
   const isBreak = entry.kind === "block";
@@ -186,7 +205,14 @@ function Row({ entry, services, lang, t }: RowProps) {
     .filter((part) => part !== null)
     .join(", ");
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} style={styles.row}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => {
+        onOpen(entry);
+      }}
+      style={styles.row}
+    >
       <View style={styles.margin}>
         <Text style={styles.hour}>{start}</Text>
       </View>
