@@ -1,26 +1,76 @@
 import { Fraunces_600SemiBold, useFonts } from "@expo-google-fonts/fraunces";
 import { SourceSans3_400Regular, SourceSans3_600SemiBold } from "@expo-google-fonts/source-sans-3";
 import { StatusBar } from "expo-status-bar";
-import { StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 
+import { createApi } from "../api/client";
+import type { Api } from "../api/client";
+import { clearToken, loadToken, saveToken } from "../auth/session";
 import { LangProvider, langOf } from "../i18n";
-import { colors, fonts } from "./theme";
+import type { Lang, MessageKey } from "../i18n";
+import { BookScreen } from "./BookScreen";
+import { LoginScreen } from "./LoginScreen";
+import { colors } from "./theme";
 
-export default function App() {
-  const [fontsReady] = useFonts({
-    Fraunces_600SemiBold,
-    SourceSans3_400Regular,
-    SourceSans3_600SemiBold,
-  });
-  const lang = langOf(Intl.DateTimeFormat().resolvedOptions().locale);
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://10.0.2.2:8000";
+
+interface RootProps {
+  makeApi: (getToken: () => string | null) => Api;
+  now: () => Date;
+  lang: Lang;
+}
+
+export function Root({ makeApi, now, lang }: RootProps) {
+  // undefined while the stored token is being read.
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const [notice, setNotice] = useState<MessageKey | undefined>(undefined);
+  // The api reads the token from here; it is set before the screen that needs it renders.
+  const tokenRef = useRef<string | null>(null);
+  // eslint-disable-next-line react-hooks/refs -- the getter runs on each request, not during render
+  const api = useMemo(() => makeApi(() => tokenRef.current), [makeApi]);
+
+  const use = useCallback((next: string | null) => {
+    tokenRef.current = next;
+    setToken(next);
+  }, []);
+
+  useEffect(() => {
+    void loadToken().then(use);
+  }, [use]);
+
+  const signedIn = useCallback(
+    (next: string) => {
+      setNotice(undefined);
+      use(next);
+      void saveToken(next);
+    },
+    [use],
+  );
+
+  const expired = useCallback(() => {
+    setNotice("login.expired");
+    use(null);
+    void clearToken();
+  }, [use]);
+
+  const signOut = useCallback(() => {
+    // The phone forgets the token even when the server cannot be reached.
+    void api
+      .signOut()
+      .catch(() => undefined)
+      .finally(() => {
+        use(null);
+        void clearToken();
+      });
+  }, [api, use]);
 
   return (
     <LangProvider lang={lang}>
       <View style={styles.screen}>
-        {fontsReady && (
-          <Text accessibilityRole="header" style={styles.title}>
-            tirasvakti
-          </Text>
+        {token === null && <LoginScreen api={api} onSignedIn={signedIn} notice={notice} />}
+        {typeof token === "string" && (
+          <BookScreen api={api} now={now} onExpired={expired} onSignOut={signOut} />
         )}
         <StatusBar style="dark" />
       </View>
@@ -28,12 +78,25 @@ export default function App() {
   );
 }
 
+const makeApi = (getToken: () => string | null) => createApi(API_URL, getToken);
+const now = () => new Date();
+
+export default function App() {
+  const [fontsReady] = useFonts({
+    Fraunces_600SemiBold,
+    SourceSans3_400Regular,
+    SourceSans3_600SemiBold,
+  });
+  if (!fontsReady) return <View style={styles.screen} />;
+  return (
+    <Root
+      makeApi={makeApi}
+      now={now}
+      lang={langOf(Intl.DateTimeFormat().resolvedOptions().locale)}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.paper,
-  },
-  title: { fontFamily: fonts.display, fontSize: 28, color: colors.ink },
+  screen: { flex: 1, backgroundColor: colors.paper },
 });

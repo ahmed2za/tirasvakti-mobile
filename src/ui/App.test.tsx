@@ -1,8 +1,70 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
-import App from "./App";
+import { ApiError } from "../api/client";
+import { clearToken, loadToken, saveToken } from "../auth/session";
+import { fakeApi } from "../test/fakeApi";
+import App, { Root } from "./App";
 
-test("renders the app name", async () => {
+const NOW = new Date("2026-12-17T22:30:00Z");
+
+beforeEach(async () => {
+  await clearToken();
+});
+
+async function start(api = fakeApi()) {
+  await render(<Root makeApi={() => api} now={() => NOW} lang="tr" />);
+  return api;
+}
+
+test("the real app starts on the sign-in screen", async () => {
   await render(<App />);
-  expect(screen.getByText("tirasvakti")).toBeOnTheScreen();
+  // Jest's locale decides the language here, so look for the field, not its words.
+  expect(await screen.findByRole("button", { name: /Giriş yap|Sign in/ })).toBeOnTheScreen();
+});
+
+test("without a stored token it shows sign-in, and signing in opens the book", async () => {
+  await start();
+  await fireEvent.changeText(await screen.findByLabelText("E-posta"), "owner@example.com");
+  await fireEvent.changeText(screen.getByLabelText("Şifre"), "a long password");
+  await fireEvent.press(screen.getByRole("button", { name: "Giriş yap" }));
+  expect(await screen.findByText("Ali Yılmaz")).toBeOnTheScreen();
+  expect(await loadToken()).toBe("tok");
+});
+
+test("with a stored token it opens the book", async () => {
+  await saveToken("stored");
+  await start();
+  expect(await screen.findByText("Ali Yılmaz")).toBeOnTheScreen();
+});
+
+test("an expired session clears the token and asks to sign in again", async () => {
+  await saveToken("stored");
+  const api = fakeApi();
+  api.barbers.mockRejectedValue(new ApiError(401, "unauthorized"));
+  await start(api);
+  expect(
+    await screen.findByText("Oturumun süresi doldu. Lütfen tekrar giriş yapın."),
+  ).toBeOnTheScreen();
+  expect(await loadToken()).toBeNull();
+});
+
+test("sign out ends the session on the server and the phone", async () => {
+  await saveToken("stored");
+  const api = await start();
+  await fireEvent.press(await screen.findByRole("button", { name: "Çıkış" }));
+  expect(await screen.findByText("Yönetim girişi")).toBeOnTheScreen();
+  expect(api.signOut).toHaveBeenCalledTimes(1);
+  expect(await loadToken()).toBeNull();
+});
+
+test("sign out offline still forgets the token", async () => {
+  await saveToken("stored");
+  const api = fakeApi();
+  api.signOut.mockRejectedValue(new ApiError(0, "network"));
+  await start(api);
+  await fireEvent.press(await screen.findByRole("button", { name: "Çıkış" }));
+  await waitFor(async () => {
+    expect(await loadToken()).toBeNull();
+  });
+  expect(await screen.findByText("Yönetim girişi")).toBeOnTheScreen();
 });

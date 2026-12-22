@@ -214,7 +214,10 @@ function Row({ entry, services, lang, t, onOpen }: RowProps) {
       style={styles.row}
     >
       <View style={styles.margin}>
-        <Text style={styles.hour}>{start}</Text>
+        {/* The card repeats the time at full size, so the margin copy may scale less. */}
+        <Text style={styles.hour} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+          {start}
+        </Text>
       </View>
       <View style={[styles.entry, isBreak && styles.break, gone && styles.gone]}>
         <Text style={styles.span}>{`${start} - ${end}`}</Text>
