@@ -109,3 +109,25 @@ test("times out after 10 s", async () => {
   await expect(pending).rejects.toMatchObject({ code: "network" });
   jest.useRealTimers();
 });
+
+test("the 10 s limit also covers reading the body", async () => {
+  jest.useFakeTimers();
+  const fetchFn = jest.fn<ReturnType<FetchFn>, Parameters<FetchFn>>((_url, init) =>
+    Promise.resolve({
+      ok: true,
+      status: 200,
+      // Headers arrived, then the body stalls until the request is aborted.
+      text: () =>
+        new Promise<string>((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => {
+            reject(new Error("aborted"));
+          });
+        }),
+    } as unknown as Response),
+  );
+  const pending = createApi("http://api.test", () => null, fetchFn).barbers();
+  const outcome = expect(pending).rejects.toMatchObject({ code: "network" });
+  await jest.advanceTimersByTimeAsync(10_000);
+  await outcome;
+  jest.useRealTimers();
+});

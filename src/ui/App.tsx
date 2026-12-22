@@ -36,7 +36,10 @@ export function Root({ makeApi, now, lang }: RootProps) {
   }, []);
 
   useEffect(() => {
-    void loadToken().then(use);
+    // A Keystore that cannot be read (its key was reset) means signing in again.
+    void loadToken()
+      .catch(() => null)
+      .then(use);
   }, [use]);
 
   const signedIn = useCallback(
@@ -55,14 +58,11 @@ export function Root({ makeApi, now, lang }: RootProps) {
   }, [use]);
 
   const signOut = useCallback(() => {
-    // The phone forgets the token even when the server cannot be reached.
-    void api
-      .signOut()
-      .catch(() => undefined)
-      .finally(() => {
-        use(null);
-        void clearToken();
-      });
+    // The request has read the token already; the phone forgets it now, whatever the server does.
+    const done = api.signOut();
+    use(null);
+    void clearToken();
+    done.catch(() => undefined);
   }, [api, use]);
 
   return (

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import * as SecureStore from "expo-secure-store";
+
 import { ApiError } from "../api/client";
 import { clearToken, loadToken, saveToken } from "../auth/session";
 import { fakeApi } from "../test/fakeApi";
@@ -66,5 +68,21 @@ test("sign out offline still forgets the token", async () => {
   await waitFor(async () => {
     expect(await loadToken()).toBeNull();
   });
+  expect(await screen.findByText("Yönetim girişi")).toBeOnTheScreen();
+});
+
+test("sign out does not wait for a server that hangs", async () => {
+  await saveToken("stored");
+  const api = fakeApi();
+  api.signOut.mockReturnValue(new Promise<undefined>(() => undefined));
+  await start(api);
+  await fireEvent.press(await screen.findByRole("button", { name: "Çıkış" }));
+  expect(await screen.findByText("Yönetim girişi")).toBeOnTheScreen();
+  expect(await loadToken()).toBeNull();
+});
+
+test("a token that cannot be read shows sign-in instead of a blank screen", async () => {
+  jest.spyOn(SecureStore, "getItemAsync").mockRejectedValueOnce(new Error("keystore"));
+  await start();
   expect(await screen.findByText("Yönetim girişi")).toBeOnTheScreen();
 });

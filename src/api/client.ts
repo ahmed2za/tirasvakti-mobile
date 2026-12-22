@@ -44,6 +44,7 @@ export function createApi(
       abort.abort();
     }, TIMEOUT_MS);
     let response: Response;
+    let text: string;
     try {
       response = await fetchFn(baseUrl + path, {
         method,
@@ -51,12 +52,13 @@ export function createApi(
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: abort.signal,
       });
+      // Headers can arrive and the body still stall, so the limit covers both.
+      text = await response.text();
     } catch {
       throw new ApiError(0, "network");
     } finally {
       clearTimeout(timer);
     }
-    const text = await response.text();
     if (!response.ok) {
       throw new ApiError(response.status, errorCode(text) ?? `http_${String(response.status)}`);
     }
