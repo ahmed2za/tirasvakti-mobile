@@ -28,6 +28,11 @@ function errorCode(text: string): string | undefined {
 export type Api = ReturnType<typeof createApi>;
 export type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 
+/** What the owner adds from the phone; the server takes a customer's length from the service. */
+export type NewEntry = { barber_id: number; start: string } & (
+  | { kind: "customer"; service_id: number; name: string; phone: string }
+  | { kind: "block"; minutes: number; note: string | null }
+);
 export function createApi(
   baseUrl: string,
   getToken: () => string | null,
@@ -73,6 +78,7 @@ export function createApi(
     services: () => request<AdminService[]>("GET", "/api/admin/services"),
     bookings: (day: string) =>
       request<AdminBooking[]>("GET", `/api/admin/bookings?date=${encodeURIComponent(day)}`),
+    add: (entry: NewEntry) => request<AdminBooking>("POST", "/api/admin/bookings", entry),
     cancel: (id: string) =>
       request<AdminBooking>("POST", `/api/admin/bookings/${encodeURIComponent(id)}/cancel`, {}),
   };

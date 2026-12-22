@@ -47,3 +47,19 @@ export function istanbulMinutes(iso: string): number {
   const value = (type: string) => Number(parts.find((p) => p.type === type)?.value);
   return value("hour") * 60 + value("minute");
 }
+
+/** Minutes after midnight as HH:MM. */
+export function clock(minutes: number): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+}
+
+/** A shop day and minute as an ISO time with Istanbul's offset on that day. */
+export function istanbulIso(day: string, minutes: number): string {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: SHOP_TZ, timeZoneName: "longOffset" })
+    .formatToParts(new Date(`${day}T12:00:00Z`))
+    .find((p) => p.type === "timeZoneName")?.value;
+  // "GMT+03:00"; plain "GMT" means a zero offset.
+  const offset = name === undefined || name === "GMT" ? "+00:00" : name.slice(3);
+  return `${day}T${clock(minutes)}:00${offset}`;
+}

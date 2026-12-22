@@ -1,4 +1,12 @@
-import { addDays, dayParts, formatTime, istanbulDate, istanbulMinutes } from "./time";
+import {
+  addDays,
+  clock,
+  dayParts,
+  formatTime,
+  istanbulDate,
+  istanbulIso,
+  istanbulMinutes,
+} from "./time";
 
 describe("Istanbul time on a phone in New York", () => {
   it("really runs in New York", () => {
@@ -38,5 +46,16 @@ describe("calendar days", () => {
       day: "14",
       month: "December",
     });
+  });
+});
+
+describe("times sent to the server", () => {
+  it("writes a shop day and minute with Istanbul's offset", () => {
+    expect(istanbulIso("2026-12-24", 9 * 60)).toBe("2026-12-24T09:00:00+03:00");
+  });
+
+  it("writes minutes as HH:MM", () => {
+    expect(clock(5)).toBe("00:05");
+    expect(clock(23 * 60 + 45)).toBe("23:45");
   });
 });

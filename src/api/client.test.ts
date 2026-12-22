@@ -131,3 +131,33 @@ test("the 10 s limit also covers reading the body", async () => {
   await outcome;
   jest.useRealTimers();
 });
+
+test("add posts the new entry and returns what the server saved", async () => {
+  const fetchFn = fakeFetch(201, '{"id":"new"}');
+  const entry = {
+    barber_id: 1,
+    start: "2026-12-24T09:00:00+03:00",
+    kind: "block",
+    minutes: 30,
+    note: null,
+  } as const;
+  const saved = await createApi("http://api.test", () => "tok", fetchFn).add(entry);
+  const { url, init } = sent(fetchFn);
+  expect(saved).toEqual({ id: "new" });
+  expect(url).toBe("http://api.test/api/admin/bookings");
+  expect(init.method).toBe("POST");
+  expect(init.body).toBe(JSON.stringify(entry));
+});
+
+test("a taken slot rejects with its code", async () => {
+  const fetchFn = fakeFetch(409, '{"error":"slot_unavailable"}');
+  const add = createApi("http://api.test", () => "tok", fetchFn).add({
+    barber_id: 1,
+    start: "2026-12-24T09:00:00+03:00",
+    kind: "customer",
+    service_id: 7,
+    name: "Ali",
+    phone: "0555",
+  });
+  await expect(add).rejects.toEqual(new ApiError(409, "slot_unavailable"));
+});

@@ -1,4 +1,4 @@
-import type { Api } from "../api/client";
+import type { Api, NewEntry } from "../api/client";
 import type { AdminBooking } from "../api/types";
 import { barbers, booking, services } from "./data";
 
@@ -10,6 +10,9 @@ export function fakeApi(bookings: AdminBooking[] = [booking()]) {
     barbers: jest.fn(() => Promise.resolve(barbers)),
     services: jest.fn(() => Promise.resolve(services)),
     bookings: jest.fn<Promise<AdminBooking[]>, [string]>(() => Promise.resolve(bookings)),
+    add: jest.fn<Promise<AdminBooking>, [NewEntry]>(() =>
+      Promise.resolve(booking({ id: "new", source: "owner" })),
+    ),
     cancel: jest.fn<Promise<AdminBooking>, [string]>((id) =>
       Promise.resolve(booking({ id, status: "cancelled" })),
     ),
