@@ -37,6 +37,28 @@ export function Button({
   );
 }
 
+/** A pill that is either chosen or not, like the barber row in the book. */
+export function Chip({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.chip, selected && styles.chipOn]}
+    >
+      <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function Loading() {
   const { t } = useLang();
   return (
@@ -80,6 +102,17 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.7 },
   buttonText: { fontFamily: fonts.textBold, fontSize: 17, color: colors.accent },
   buttonTextOnColor: { color: colors.paper },
+  chip: {
+    minHeight: TOUCH,
+    justifyContent: "center",
+    paddingHorizontal: space[4],
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  chipOn: { backgroundColor: colors.accent },
+  chipText: { fontFamily: fonts.textBold, fontSize: 17, color: colors.accent },
+  chipTextOn: { color: colors.paper },
   center: {
     flex: 1,
     alignItems: "center",

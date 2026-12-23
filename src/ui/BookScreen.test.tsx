@@ -149,3 +149,28 @@ test("pressing an entry opens it, and cancelling reloads the day", async () => {
   });
   expect(screen.queryByRole("button", { name: "Evet, iptal et" })).toBeNull();
 });
+
+test("a new entry is saved for the shown barber and the day reloads", async () => {
+  const { api } = await show();
+  await fireEvent.press(await screen.findByRole("button", { name: "Yeni kayıt" }));
+  // 01:30 now, before the shop's first time, so the form starts at 06:00.
+  expect(screen.getByLabelText("Saat: 06:00")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Mola" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Kaydet" }));
+  await waitFor(() => {
+    expect(api.bookings).toHaveBeenCalledTimes(2);
+  });
+  expect(api.add).toHaveBeenCalledWith(
+    expect.objectContaining({ barber_id: 1, start: "2026-12-18T06:00:00+03:00", kind: "block" }),
+  );
+  expect(screen.queryByRole("button", { name: "Kaydet" })).not.toBeOnTheScreen();
+});
+
+test("on another day the form starts at 09:00", async () => {
+  await show();
+  await fireEvent.press(await screen.findByRole("button", { name: "Sonraki gün" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Yeni kayıt" }));
+  expect(screen.getByLabelText("Saat: 09:00")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Vazgeç" }));
+  expect(screen.queryByRole("button", { name: "Kaydet" })).not.toBeOnTheScreen();
+});

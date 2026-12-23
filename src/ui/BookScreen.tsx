@@ -12,17 +12,18 @@ import {
 import { ApiError } from "../api/client";
 import type { Api } from "../api/client";
 import type { AdminBooking, AdminService } from "../api/types";
-import { addDays, dayParts, formatTime, istanbulDate } from "../domain/time";
+import { addDays, dayParts, formatTime, istanbulDate, istanbulMinutes } from "../domain/time";
 import { useLang } from "../i18n";
 import type { Lang, Translate } from "../i18n";
 import { activeBarbers, bookReducer, initialBook, visible } from "../state/book";
+import { AddSheet } from "./AddSheet";
 import { serviceName } from "./entry";
 import { EntrySheet } from "./EntrySheet";
-import { Button, Empty, ErrorState, Loading } from "./kit";
+import { Button, Chip, Empty, ErrorState, Loading } from "./kit";
 import { colors, fonts, space, TOUCH } from "./theme";
 
 interface Props {
-  api: Pick<Api, "barbers" | "services" | "bookings" | "cancel">;
+  api: Pick<Api, "barbers" | "services" | "bookings" | "add" | "cancel">;
   now: () => Date;
   onExpired: () => void;
   onSignOut: () => void;
@@ -33,6 +34,7 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
   const [state, dispatch] = useReducer(bookReducer, istanbulDate(now()), initialBook);
   const [showCancelled, setShowCancelled] = useState(false);
   const [selected, setSelected] = useState<AdminBooking | null>(null);
+  const [adding, setAdding] = useState(false);
   const loading = state.load.status === "loading";
 
   useEffect(() => {
@@ -66,6 +68,12 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
   const barbers = activeBarbers(state);
   const { active, cancelled } = visible(state);
   const services = state.load.status === "ready" ? state.load.services : [];
+  const instant = now();
+  // Today starts at the next quarter hour; any other day at nine.
+  const firstMinutes =
+    state.day === istanbulDate(instant)
+      ? Math.ceil(istanbulMinutes(instant.toISOString()) / 15) * 15
+      : 9 * 60;
 
   return (
     <View style={styles.screen}>
@@ -98,6 +106,16 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
           }}
         />
       </View>
+      {state.load.status === "ready" && barbers.length > 0 && (
+        <View style={styles.add}>
+          <Button
+            label={t("book.add")}
+            onPress={() => {
+              setAdding(true);
+            }}
+          />
+        </View>
+      )}
       {barbers.length > 0 && (
         <ScrollView
           horizontal
@@ -105,22 +123,16 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
           contentContainerStyle={styles.chipsRow}
           accessibilityLabel={t("book.barbers")}
         >
-          {barbers.map((b) => {
-            const selected = b.id === state.barberId;
-            return (
-              <Pressable
-                key={b.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  dispatch({ type: "barber", id: b.id });
-                }}
-                style={[styles.chip, selected && styles.chipOn]}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextOn]}>{b.name}</Text>
-              </Pressable>
-            );
-          })}
+          {barbers.map((b) => (
+            <Chip
+              key={b.id}
+              label={b.name}
+              selected={b.id === state.barberId}
+              onPress={() => {
+                dispatch({ type: "barber", id: b.id });
+              }}
+            />
+          ))}
         </ScrollView>
       )}
       {state.load.status === "loading" && <Loading />}
@@ -163,6 +175,21 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
               </View>
             ) : undefined
           }
+        />
+      )}
+      {adding && (
+        <AddSheet
+          day={state.day}
+          barbers={barbers}
+          services={services}
+          barberId={state.barberId}
+          firstMinutes={firstMinutes}
+          api={api}
+          onExpired={onExpired}
+          onClose={(saved) => {
+            setAdding(false);
+            if (saved) reload();
+          }}
         />
       )}
       {selected !== null && (
@@ -243,19 +270,9 @@ const styles = StyleSheet.create({
   },
   title: { flexShrink: 1, fontFamily: fonts.display, fontSize: 24, color: colors.ink },
   dayNav: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: space[2] },
+  add: { alignItems: "flex-start", paddingHorizontal: space[4], paddingBottom: space[2] },
   chips: { flexGrow: 0, borderBottomWidth: 1, borderColor: colors.line },
   chipsRow: { gap: space[2], padding: space[3] },
-  chip: {
-    minHeight: TOUCH,
-    justifyContent: "center",
-    paddingHorizontal: space[4],
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: colors.accent,
-  },
-  chipOn: { backgroundColor: colors.accent },
-  chipText: { fontFamily: fonts.textBold, fontSize: 17, color: colors.accent },
-  chipTextOn: { color: colors.paper },
   list: { flexGrow: 1, paddingBottom: space[6] },
   row: { flexDirection: "row", minHeight: TOUCH },
   // The red rule of a paper notebook; the start hour sits in it.
