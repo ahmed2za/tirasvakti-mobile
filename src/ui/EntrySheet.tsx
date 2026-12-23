@@ -18,9 +18,11 @@ interface Props {
   /** `changed` is true when the day should be fetched again. */
   onClose: (changed: boolean) => void;
   onExpired: () => void;
+  /** Offline copy: nothing can be changed. */
+  readOnly?: boolean;
 }
 
-export function EntrySheet({ entry, services, api, onClose, onExpired }: Props) {
+export function EntrySheet({ entry, services, api, onClose, onExpired, readOnly }: Props) {
   const { t, lang } = useLang();
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
@@ -88,7 +90,7 @@ export function EntrySheet({ entry, services, api, onClose, onExpired }: Props) 
                 }}
               />
             )}
-            {entry.status === "active" && !confirming && (
+            {entry.status === "active" && !readOnly && !confirming && (
               <Button
                 kind="plain"
                 label={t("entry.cancel")}

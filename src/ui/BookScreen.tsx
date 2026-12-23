@@ -16,6 +16,7 @@ import { addDays, dayParts, formatTime, istanbulDate, istanbulMinutes } from "..
 import { useLang } from "../i18n";
 import type { Lang, Translate } from "../i18n";
 import { activeBarbers, bookReducer, initialBook, visible } from "../state/book";
+import { loadSnapshot, saveSnapshot } from "../state/snapshot";
 import { AddSheet } from "./AddSheet";
 import { serviceName } from "./entry";
 import { EntrySheet } from "./EntrySheet";
@@ -43,19 +44,31 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
     let current = true;
     Promise.all([api.barbers(), api.services(), api.bookings(state.day)]).then(
       ([barbers, services, bookings]) => {
-        if (current) dispatch({ type: "loaded", barbers, services, bookings });
+        if (!current) return;
+        dispatch({ type: "loaded", barbers, services, bookings });
+        const instant = now();
+        if (state.day === istanbulDate(instant)) {
+          const snapshot = { day: state.day, savedAt: instant.toISOString() };
+          void saveSnapshot({ ...snapshot, barbers, services, bookings }).catch(() => undefined);
+        }
       },
       (error: unknown) => {
         if (!current) return;
         const code = error instanceof ApiError ? error.code : "generic";
         if (code === "unauthorized") onExpired();
+        else if (code === "network")
+          void loadSnapshot().then((snapshot) => {
+            if (!current) return;
+            if (snapshot === null) dispatch({ type: "failed", code });
+            else dispatch({ type: "offline", snapshot });
+          });
         else dispatch({ type: "failed", code });
       },
     );
     return () => {
       current = false;
     };
-  }, [api, state.day, loading, onExpired]);
+  }, [api, now, state.day, loading, onExpired]);
 
   const reload = useCallback(() => {
     dispatch({ type: "reload" });
@@ -68,6 +81,7 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
   const barbers = activeBarbers(state);
   const { active, cancelled } = visible(state);
   const services = state.load.status === "ready" ? state.load.services : [];
+  const savedAt = state.load.status === "ready" ? state.load.savedAt : undefined;
   const instant = now();
   // Today starts at the next quarter hour; any other day at nine.
   const firstMinutes =
@@ -106,7 +120,15 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
           }}
         />
       </View>
-      {state.load.status === "ready" && barbers.length > 0 && (
+      {savedAt !== undefined && (
+        <View style={styles.offline}>
+          <Text accessibilityRole="alert" style={styles.offlineText}>
+            {t("book.offline", { time: formatTime(savedAt, lang) })}
+          </Text>
+          <Button kind="plain" label={t("state.retry")} onPress={reload} />
+        </View>
+      )}
+      {state.load.status === "ready" && savedAt === undefined && barbers.length > 0 && (
         <View style={styles.add}>
           <Button
             label={t("book.add")}
@@ -197,6 +219,7 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
           entry={selected}
           services={services}
           api={api}
+          readOnly={savedAt !== undefined}
           onExpired={onExpired}
           onClose={(changed) => {
             setSelected(null);
@@ -270,6 +293,18 @@ const styles = StyleSheet.create({
   },
   title: { flexShrink: 1, fontFamily: fonts.display, fontSize: 24, color: colors.ink },
   dayNav: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: space[2] },
+  offline: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginHorizontal: space[4],
+    marginBottom: space[2],
+    paddingLeft: space[3],
+    borderRadius: 6,
+    backgroundColor: colors.paperDeep,
+  },
+  offlineText: { flexShrink: 1, fontFamily: fonts.textBold, fontSize: 15, color: colors.ink },
   add: { alignItems: "flex-start", paddingHorizontal: space[4], paddingBottom: space[2] },
   chips: { flexGrow: 0, borderBottomWidth: 1, borderColor: colors.line },
   chipsRow: { gap: space[2], padding: space[3] },

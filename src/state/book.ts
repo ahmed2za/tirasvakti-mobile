@@ -1,4 +1,5 @@
 import type { AdminBarber, AdminBooking, AdminService } from "../api/types";
+import type { Snapshot } from "./snapshot";
 
 export type Load =
   | { status: "loading" }
@@ -7,6 +8,8 @@ export type Load =
       barbers: AdminBarber[];
       services: AdminService[];
       bookings: AdminBooking[];
+      /** Set when this is the phone's saved copy, shown without a connection. */
+      savedAt?: string;
     }
   | { status: "error"; code: string };
 
@@ -27,6 +30,7 @@ export type BookAction =
       bookings: AdminBooking[];
     }
   | { type: "failed"; code: string }
+  | { type: "offline"; snapshot: Snapshot }
   | { type: "reload" };
 
 export function initialBook(today: string): BookState {
@@ -53,6 +57,13 @@ export function bookReducer(state: BookState, action: BookAction): BookState {
         barberId: keep ? state.barberId : (shown[0]?.id ?? null),
         load: { status: "ready", barbers, services, bookings },
       };
+    }
+    case "offline": {
+      const { day, savedAt, barbers, services, bookings } = action.snapshot;
+      // A copy of another day would show the wrong book as if it were this one.
+      if (day !== state.day) return { ...state, load: { status: "error", code: "network" } };
+      const loaded = bookReducer(state, { type: "loaded", barbers, services, bookings });
+      return { ...loaded, load: { status: "ready", barbers, services, bookings, savedAt } };
     }
     case "failed":
       return { ...state, load: { status: "error", code: action.code } };

@@ -17,6 +17,7 @@ export const tr = {
   "book.day": "{weekday}, {day} {month}",
   "book.span": "{start} ile {end} arası",
   "book.add": "Yeni kayıt",
+  "book.offline": "Çevrimdışı. Son güncelleme {time}",
   "add.title": "Yeni kayıt",
   "add.kind": "Tür",
   "add.customer": "Müşteri",

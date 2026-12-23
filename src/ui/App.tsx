@@ -9,6 +9,7 @@ import type { Api } from "../api/client";
 import { clearToken, loadToken, saveToken } from "../auth/session";
 import { LangProvider, langOf } from "../i18n";
 import type { Lang, MessageKey } from "../i18n";
+import { clearSnapshot } from "../state/snapshot";
 import { BookScreen } from "./BookScreen";
 import { LoginScreen } from "./LoginScreen";
 import { colors } from "./theme";
@@ -55,6 +56,7 @@ export function Root({ makeApi, now, lang }: RootProps) {
     setNotice("login.expired");
     use(null);
     void clearToken();
+    void clearSnapshot();
   }, [use]);
 
   const signOut = useCallback(() => {
@@ -62,6 +64,7 @@ export function Root({ makeApi, now, lang }: RootProps) {
     const done = api.signOut();
     use(null);
     void clearToken();
+    void clearSnapshot();
     done.catch(() => undefined);
   }, [api, use]);
 

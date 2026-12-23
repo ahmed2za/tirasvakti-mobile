@@ -76,3 +76,34 @@ test("failed keeps the day and records the code; reload goes back to loading", (
   });
   expect(bookReducer(failed, { type: "reload" }).load).toEqual({ status: "loading" });
 });
+
+const snapshot = (day: string) => ({
+  day,
+  savedAt: "2026-12-17T22:00:00.000Z",
+  barbers,
+  services,
+  bookings: [booking()],
+});
+
+test("offline shows the saved copy of the same day, read only", () => {
+  const state = bookReducer(initialBook("2026-12-18"), {
+    type: "offline",
+    snapshot: snapshot("2026-12-18"),
+  });
+  expect(state.load).toEqual({
+    status: "ready",
+    barbers,
+    services,
+    bookings: [booking()],
+    savedAt: "2026-12-17T22:00:00.000Z",
+  });
+  expect(state.barberId).toBe(1);
+});
+
+test("a saved copy of another day is not shown", () => {
+  const state = bookReducer(initialBook("2026-12-18"), {
+    type: "offline",
+    snapshot: snapshot("2026-12-17"),
+  });
+  expect(state.load).toEqual({ status: "error", code: "network" });
+});

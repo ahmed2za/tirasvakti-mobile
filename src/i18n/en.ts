@@ -19,6 +19,7 @@ export const en: Record<MessageKey, string> = {
   "book.day": "{weekday}, {day} {month}",
   "book.span": "{start} to {end}",
   "book.add": "New entry",
+  "book.offline": "Offline. Last updated {time}",
   "add.title": "New entry",
   "add.kind": "Kind",
   "add.customer": "Customer",

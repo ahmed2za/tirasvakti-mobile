@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 
 import { ApiError } from "../api/client";
 import { clearToken, loadToken, saveToken } from "../auth/session";
+import { clearSnapshot, loadSnapshot } from "../state/snapshot";
 import { fakeApi } from "../test/fakeApi";
 import App, { Root } from "./App";
 
@@ -11,6 +12,7 @@ const NOW = new Date("2026-12-17T22:30:00Z");
 
 beforeEach(async () => {
   await clearToken();
+  await clearSnapshot();
 });
 
 async function start(api = fakeApi()) {
@@ -48,15 +50,22 @@ test("an expired session clears the token and asks to sign in again", async () =
     await screen.findByText("Oturumun süresi doldu. Lütfen tekrar giriş yapın."),
   ).toBeOnTheScreen();
   expect(await loadToken()).toBeNull();
+  expect(await loadSnapshot()).toBeNull();
 });
 
 test("sign out ends the session on the server and the phone", async () => {
   await saveToken("stored");
   const api = await start();
-  await fireEvent.press(await screen.findByRole("button", { name: "Çıkış" }));
+  await screen.findByText("Ali Yılmaz");
+  await waitFor(async () => {
+    expect(await loadSnapshot()).not.toBeNull();
+  });
+  await fireEvent.press(screen.getByRole("button", { name: "Çıkış" }));
   expect(await screen.findByText("Yönetim girişi")).toBeOnTheScreen();
   expect(api.signOut).toHaveBeenCalledTimes(1);
   expect(await loadToken()).toBeNull();
+  // The book holds customers' names and phones (KVKK): nothing stays after sign-out.
+  expect(await loadSnapshot()).toBeNull();
 });
 
 test("sign out offline still forgets the token", async () => {

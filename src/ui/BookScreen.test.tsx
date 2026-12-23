@@ -1,13 +1,18 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 
 import { ApiError } from "../api/client";
-import { booking } from "../test/data";
+import { clearSnapshot, loadSnapshot, saveSnapshot } from "../state/snapshot";
+import { barbers, booking, services } from "../test/data";
 import { fakeApi } from "../test/fakeApi";
 import { renderIn } from "../test/render";
 import { BookScreen } from "./BookScreen";
 
 // 01:30 on 18 December in Istanbul, still the 17th in New York where the tests run.
 const NOW = new Date("2026-12-17T22:30:00Z");
+
+beforeEach(async () => {
+  await clearSnapshot();
+});
 
 async function show(api = fakeApi(), lang: "tr" | "en" = "tr") {
   const onExpired = jest.fn();
@@ -173,4 +178,53 @@ test("on another day the form starts at 09:00", async () => {
   expect(screen.getByLabelText("Saat: 09:00")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Vazgeç" }));
   expect(screen.queryByRole("button", { name: "Kaydet" })).not.toBeOnTheScreen();
+});
+
+test("today's book is kept on the phone, other days are not", async () => {
+  await show();
+  await screen.findByText("Ali Yılmaz");
+  await waitFor(async () => {
+    expect((await loadSnapshot())?.day).toBe("2026-12-18");
+  });
+  await fireEvent.press(screen.getByRole("button", { name: "Sonraki gün" }));
+  await screen.findByText("Ali Yılmaz");
+  expect((await loadSnapshot())?.day).toBe("2026-12-18");
+});
+
+test("without a connection today's saved book is shown read only", async () => {
+  await saveSnapshot({
+    day: "2026-12-18",
+    savedAt: "2026-12-17T22:00:00.000Z",
+    barbers,
+    services,
+    bookings: [booking()],
+  });
+  const api = fakeApi();
+  api.bookings.mockRejectedValueOnce(new ApiError(0, "network"));
+  await show(api);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Çevrimdışı. Son güncelleme 01:00");
+  expect(screen.queryByRole("button", { name: "Yeni kayıt" })).not.toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: /^09:00 ile 09:30 arası/ }));
+  expect(screen.queryByRole("button", { name: "Kaydı iptal et" })).not.toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Kapat" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Tekrar dene" }));
+  expect(await screen.findByRole("button", { name: "Yeni kayıt" })).toBeOnTheScreen();
+  expect(screen.queryByText(/Çevrimdışı/)).not.toBeOnTheScreen();
+});
+
+test("without a connection and no copy of that day the error stays", async () => {
+  await saveSnapshot({
+    day: "2026-12-17",
+    savedAt: "2026-12-16T22:00:00.000Z",
+    barbers,
+    services,
+    bookings: [booking()],
+  });
+  const api = fakeApi();
+  api.bookings.mockRejectedValueOnce(new ApiError(0, "network"));
+  await show(api);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Sunucuya ulaşılamadı.", {
+    exact: false,
+  });
+  expect(screen.queryByText("Ali Yılmaz")).not.toBeOnTheScreen();
 });
