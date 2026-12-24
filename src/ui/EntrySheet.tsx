@@ -86,11 +86,14 @@ export function EntrySheet({ entry, services, api, onClose, onExpired, readOnly 
               <Button
                 label={t("entry.call", { phone })}
                 onPress={() => {
-                  void Linking.openURL(`tel:${phone}`);
+                  // An emulator or a tablet may have no dialer.
+                  Linking.openURL(`tel:${phone}`).catch(() => {
+                    setError("entry.callFailed");
+                  });
                 }}
               />
             )}
-            {entry.status === "active" && !readOnly && !confirming && (
+            {entry.status === "active" && !readOnly && !changed && !confirming && (
               <Button
                 kind="plain"
                 label={t("entry.cancel")}

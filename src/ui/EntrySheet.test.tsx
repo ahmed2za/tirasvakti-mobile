@@ -79,6 +79,8 @@ test("an entry gone elsewhere says so, and closing reloads", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "Kaydı iptal et" }));
   await fireEvent.press(screen.getByRole("button", { name: "Evet, iptal et" }));
   expect(await screen.findByText("Bu kayıt artık yok.")).toBeOnTheScreen();
+  // There is nothing left to cancel.
+  expect(screen.queryByRole("button", { name: "Kaydı iptal et" })).not.toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Kapat" }));
   expect(onClose).toHaveBeenCalledWith(true);
 });
@@ -110,4 +112,11 @@ test("a cancelled entry says so and cannot be cancelled again", async () => {
   await open(booking({ status: "cancelled" }));
   expect(screen.getByText("İptal edildi")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Kaydı iptal et" })).toBeNull();
+});
+
+test("a phone that cannot dial says so", async () => {
+  jest.spyOn(Linking, "openURL").mockRejectedValueOnce(new Error("no dialer"));
+  await open();
+  await fireEvent.press(screen.getByRole("button", { name: "+905551112233 numarasını ara" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Arama başlatılamadı.");
 });

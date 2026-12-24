@@ -52,6 +52,7 @@ export const tr = {
   "entry.confirmYes": "Evet, iptal et",
   "entry.keep": "Vazgeç",
   "entry.close": "Kapat",
+  "entry.callFailed": "Arama başlatılamadı.",
   "state.loading": "Yükleniyor",
   "state.retry": "Tekrar dene",
   "error.network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",

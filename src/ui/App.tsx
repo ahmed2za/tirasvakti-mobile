@@ -47,7 +47,8 @@ export function Root({ makeApi, now, lang }: RootProps) {
     (next: string) => {
       setNotice(undefined);
       use(next);
-      void saveToken(next);
+      // Not saved means signing in again after a restart; this session still works.
+      saveToken(next).catch(() => undefined);
     },
     [use],
   );

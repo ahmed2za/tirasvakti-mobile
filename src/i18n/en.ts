@@ -54,6 +54,7 @@ export const en: Record<MessageKey, string> = {
   "entry.confirmYes": "Yes, cancel",
   "entry.keep": "Keep",
   "entry.close": "Close",
+  "entry.callFailed": "Couldn't start the call.",
   "state.loading": "Loading",
   "state.retry": "Try again",
   "error.network": "Couldn't reach the server. Check your connection and try again.",

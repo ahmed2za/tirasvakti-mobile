@@ -50,7 +50,11 @@ export function LoginScreen({ api, onSignedIn, notice }: Props) {
         <Text accessibilityRole="header" style={styles.title}>
           {t("login.title")}
         </Text>
-        {notice !== undefined && <Text style={styles.notice}>{t(notice)}</Text>}
+        {notice !== undefined && (
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.notice}>
+            {t(notice)}
+          </Text>
+        )}
         <View style={styles.field}>
           <Text style={styles.label} nativeID="email-label">
             {t("login.email")}

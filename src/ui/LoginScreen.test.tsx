@@ -77,7 +77,10 @@ test("shows the expiry notice and the fields are set up for sign-in", async () =
   const signIn = jest.fn<Promise<string>, [string, string]>();
   const { view } = setup(signIn, "login.expired");
   await view;
-  expect(screen.getByText("Oturumun süresi doldu. Lütfen tekrar giriş yapın.")).toBeOnTheScreen();
+  // A screen reader announces it, not only shows it.
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Oturumun süresi doldu. Lütfen tekrar giriş yapın.",
+  );
   expect(screen.getByLabelText("Şifre")).toHaveProp("secureTextEntry", true);
   expect(screen.getByLabelText("E-posta")).toHaveProp("autoComplete", "email");
   expect(screen.getByLabelText("Şifre")).toHaveProp("autoComplete", "current-password");

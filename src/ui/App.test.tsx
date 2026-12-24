@@ -95,3 +95,28 @@ test("a token that cannot be read shows sign-in instead of a blank screen", asyn
   await start();
   expect(await screen.findByText("Yönetim girişi")).toBeOnTheScreen();
 });
+
+// Jest runs on Node; the app's own types only know process.env.
+const node = globalThis as unknown as {
+  process: {
+    on: (event: "unhandledRejection", listener: () => void) => void;
+    off: (event: "unhandledRejection", listener: () => void) => void;
+  };
+};
+
+test("a token that cannot be saved still opens the book", async () => {
+  jest.spyOn(SecureStore, "setItemAsync").mockRejectedValueOnce(new Error("keystore"));
+  const unhandled = jest.fn();
+  node.process.on("unhandledRejection", unhandled);
+  try {
+    await start();
+    await fireEvent.changeText(await screen.findByLabelText("E-posta"), "owner@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Şifre"), "a long password");
+    await fireEvent.press(screen.getByRole("button", { name: "Giriş yap" }));
+    expect(await screen.findByText("Ali Yılmaz")).toBeOnTheScreen();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(unhandled).not.toHaveBeenCalled();
+  } finally {
+    node.process.off("unhandledRejection", unhandled);
+  }
+});
