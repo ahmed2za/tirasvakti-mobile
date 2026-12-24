@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
+  AppState,
   FlatList,
   Pressable,
   RefreshControl,
@@ -69,6 +70,21 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
       current = false;
     };
   }, [api, now, state.day, loading, onExpired]);
+
+  // The shop's date the app last saw, to notice a night spent in the background.
+  const seen = useRef(state.day);
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (status) => {
+      if (status !== "active") return;
+      const today = istanbulDate(now());
+      if (today === seen.current) return;
+      dispatch({ type: "newDay", was: seen.current, day: today });
+      seen.current = today;
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, [now]);
 
   const reload = useCallback(() => {
     dispatch({ type: "reload" });

@@ -22,6 +22,8 @@ export interface BookState {
 
 export type BookAction =
   | { type: "day"; day: string }
+  /** The shop's date changed while the app was away; `was` is the date it last saw. */
+  | { type: "newDay"; was: string; day: string }
   | { type: "barber"; id: number }
   | {
       type: "loaded";
@@ -45,6 +47,11 @@ export function bookReducer(state: BookState, action: BookAction): BookState {
   switch (action.type) {
     case "day":
       return { ...state, day: action.day, load: { status: "loading" } };
+    case "newDay":
+      // Only follow "today"; a day the owner picked stays.
+      return state.day === action.was
+        ? bookReducer(state, { type: "day", day: action.day })
+        : state;
     case "barber":
       return { ...state, barberId: action.id };
     case "loaded": {

@@ -1,4 +1,6 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { AppState } from "react-native";
+import type { AppStateStatus } from "react-native";
 
 import { ApiError } from "../api/client";
 import { clearSnapshot, loadSnapshot, saveSnapshot } from "../state/snapshot";
@@ -227,4 +229,52 @@ test("without a connection and no copy of that day the error stays", async () =>
     exact: false,
   });
   expect(screen.queryByText("Ali Yılmaz")).not.toBeOnTheScreen();
+});
+
+function watchAppState() {
+  const listeners: ((status: AppStateStatus) => void)[] = [];
+  const remove = jest.fn();
+  jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+    listeners.push(listener);
+    return { remove };
+  });
+  return {
+    remove,
+    comeBack: () =>
+      act(() => {
+        for (const listener of listeners) listener("active");
+      }),
+  };
+}
+
+async function showAt(clock: { now: Date }) {
+  const api = fakeApi();
+  const view = await renderIn(
+    <BookScreen api={api} now={() => clock.now} onExpired={jest.fn()} onSignOut={jest.fn()} />,
+  );
+  return view;
+}
+
+test("coming back on a new day shows the new day", async () => {
+  const app = watchAppState();
+  const clock = { now: NOW };
+  const view = await showAt(clock);
+  await screen.findByRole("header", { name: "Cuma, 18 Aralık" });
+  clock.now = new Date("2026-12-18T22:30:00Z");
+  await app.comeBack();
+  expect(await screen.findByRole("header", { name: "Cumartesi, 19 Aralık" })).toBeOnTheScreen();
+  await view.unmount();
+  expect(app.remove).toHaveBeenCalled();
+});
+
+test("coming back leaves a day the owner chose", async () => {
+  const app = watchAppState();
+  const clock = { now: NOW };
+  await showAt(clock);
+  await fireEvent.press(await screen.findByRole("button", { name: "Sonraki gün" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Sonraki gün" }));
+  await screen.findByRole("header", { name: "Pazar, 20 Aralık" });
+  clock.now = new Date("2026-12-18T22:30:00Z");
+  await app.comeBack();
+  expect(screen.getByRole("header", { name: "Pazar, 20 Aralık" })).toBeOnTheScreen();
 });

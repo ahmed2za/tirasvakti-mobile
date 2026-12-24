@@ -107,3 +107,16 @@ test("a saved copy of another day is not shown", () => {
   });
   expect(state.load).toEqual({ status: "error", code: "network" });
 });
+
+test("a new day moves the book only when it showed the old today", () => {
+  const today = loaded(initialBook("2026-12-18"));
+  expect(bookReducer(today, { type: "newDay", was: "2026-12-18", day: "2026-12-19" })).toEqual({
+    ...today,
+    day: "2026-12-19",
+    load: { status: "loading" },
+  });
+  const chosen = loaded(initialBook("2026-12-20"));
+  expect(bookReducer(chosen, { type: "newDay", was: "2026-12-18", day: "2026-12-19" })).toBe(
+    chosen,
+  );
+});
