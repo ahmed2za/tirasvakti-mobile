@@ -7,6 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { createApi } from "../api/client";
 import type { Api } from "../api/client";
 import { clearToken, loadToken, saveToken } from "../auth/session";
+import { apiUrl } from "../config";
 import { LangProvider, langOf } from "../i18n";
 import type { Lang, MessageKey } from "../i18n";
 import { clearSnapshot } from "../state/snapshot";
@@ -14,7 +15,7 @@ import { BookScreen } from "./BookScreen";
 import { LoginScreen } from "./LoginScreen";
 import { colors } from "./theme";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://10.0.2.2:8000";
+const API_URL = apiUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__);
 
 interface RootProps {
   makeApi: (getToken: () => string | null) => Api;
