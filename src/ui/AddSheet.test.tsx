@@ -176,3 +176,19 @@ test("the steppers show short text and keep full names for screen readers", asyn
   expect(screen.getByRole("button", { name: "Kısalt" })).toHaveTextContent("-15 dk");
   expect(screen.getByRole("button", { name: "Uzat" })).toHaveTextContent("+15 dk");
 });
+
+test("a phone that cannot name Istanbul's offset sends nothing and says so", async () => {
+  const { api, onClose } = await open();
+  await fillCustomer();
+  const spy = jest.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockReturnValue([]);
+  try {
+    await save();
+  } finally {
+    spy.mockRestore();
+  }
+  expect(api.add).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Bir sorun oldu. Biraz sonra tekrar deneyin.",
+  );
+  expect(onClose).not.toHaveBeenCalled();
+});

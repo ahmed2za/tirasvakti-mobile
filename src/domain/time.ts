@@ -59,7 +59,9 @@ export function istanbulIso(day: string, minutes: number): string {
   const name = new Intl.DateTimeFormat("en-US", { timeZone: SHOP_TZ, timeZoneName: "longOffset" })
     .formatToParts(new Date(`${day}T12:00:00Z`))
     .find((p) => p.type === "timeZoneName")?.value;
+  // A guessed offset would book the customer hours off with no error, so refuse instead.
+  if (name === undefined) throw new Error("Intl gave no offset for the shop's time zone");
   // "GMT+03:00"; plain "GMT" means a zero offset.
-  const offset = name === undefined || name === "GMT" ? "+00:00" : name.slice(3);
+  const offset = name === "GMT" ? "+00:00" : name.slice(3);
   return `${day}T${clock(minutes)}:00${offset}`;
 }

@@ -67,19 +67,19 @@ export function AddSheet({
       setError("add.missing");
       return;
     }
-    const base = { barber_id: barber, start: istanbulIso(day, minutes) };
-    const entry: NewEntry =
-      customer && serviceId !== null
-        ? { ...base, kind, service_id: serviceId, name: name.trim(), phone: phone.trim() }
-        : {
-            ...base,
-            kind: "block",
-            minutes: length,
-            note: note.trim() === "" ? null : note.trim(),
-          };
     setSaving(true);
     setError(null);
     try {
+      const base = { barber_id: barber, start: istanbulIso(day, minutes) };
+      const entry: NewEntry =
+        customer && serviceId !== null
+          ? { ...base, kind, service_id: serviceId, name: name.trim(), phone: phone.trim() }
+          : {
+              ...base,
+              kind: "block",
+              minutes: length,
+              note: note.trim() === "" ? null : note.trim(),
+            };
       await api.add(entry);
       onClose(true);
     } catch (e) {

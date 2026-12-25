@@ -4,7 +4,7 @@ import * as SecureStore from "expo-secure-store";
 
 import { ApiError } from "../api/client";
 import { clearToken, loadToken, saveToken } from "../auth/session";
-import { clearSnapshot, loadSnapshot } from "../state/snapshot";
+import { clearSnapshot, loadSnapshot, saveSnapshot } from "../state/snapshot";
 import { fakeApi } from "../test/fakeApi";
 import App, { Root } from "./App";
 
@@ -43,6 +43,7 @@ test("with a stored token it opens the book", async () => {
 
 test("an expired session clears the token and asks to sign in again", async () => {
   await saveToken("stored");
+  await saveSnapshot({ day: "2026-12-18", savedAt: "", barbers: [], services: [], bookings: [] });
   const api = fakeApi();
   api.barbers.mockRejectedValue(new ApiError(401, "unauthorized"));
   await start(api);

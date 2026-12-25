@@ -54,6 +54,15 @@ describe("times sent to the server", () => {
     expect(istanbulIso("2026-12-24", 9 * 60)).toBe("2026-12-24T09:00:00+03:00");
   });
 
+  it("refuses to guess when Intl cannot name the offset", () => {
+    const spy = jest.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockReturnValue([]);
+    try {
+      expect(() => istanbulIso("2026-12-24", 9 * 60)).toThrow("offset");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("writes minutes as HH:MM", () => {
     expect(clock(5)).toBe("00:05");
     expect(clock(23 * 60 + 45)).toBe("23:45");
