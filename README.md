@@ -1,14 +1,18 @@
 # tirasvakti-mobile
 
-The phone app for [tirasvakti](https://github.com/ahmed2za/tirasvakti), a booking site for a barber shop. The owner signs in once and has the day's appointments in their pocket: who is coming, when, for what, and a button to call them. An appointment can be cancelled from the phone. Barbers, services and working hours are still set up on the website.
+The phone app for [tirasvakti](https://github.com/ahmed2za/tirasvakti), a booking site for a barber shop. The owner signs in once and has the day's appointments in their pocket: who is coming, when, for what, and a button to call them. From the phone the owner can cancel an appointment, write in a customer who walked in, or block time for a break. Barbers, services and working hours are still set up on the website, and there are no push notifications yet, so new bookings show up when the app is opened.
 
 <p>
   <img src="docs/screenshots/sign-in.png" alt="Sign-in screen" width="240">
   <img src="docs/screenshots/day-book.png" alt="Day book with three entries and a break" width="240">
   <img src="docs/screenshots/entry.png" alt="An open entry with a call button and cancel" width="240">
+  <img src="docs/screenshots/add.png" alt="The new entry form filled in for a walk-in customer" width="240">
+  <img src="docs/screenshots/offline.png" alt="Today's book shown offline with the time it was last loaded" width="240">
 </p>
 
 The screen copies the paper notebook look of the website: start hours on a red margin, breaks in a dashed box, cancelled entries in their own list. Dates and times are shown in Istanbul time whatever zone the phone is set to. The app is in Turkish, or English if the phone is set to English.
+
+When the connection drops, today's book stays on screen as it was last loaded, with the time of that load and a button to try again. Nothing can be added or cancelled until the server answers. Only today is kept, in the same encrypted storage as the sign-in token, and signing out erases it.
 
 It is built with Expo and React Native in TypeScript, with no router and no data library. [docs/adr](docs/adr) explains that choice and how sign-in works.
 
