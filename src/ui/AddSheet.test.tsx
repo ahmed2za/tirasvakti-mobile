@@ -167,3 +167,12 @@ test("closing without saving reports no change", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "Vazgeç" }));
   expect(onClose).toHaveBeenCalledWith(false);
 });
+
+test("the steppers show short text and keep full names for screen readers", async () => {
+  await open();
+  expect(screen.getByRole("button", { name: "15 dakika önce" })).toHaveTextContent("-15 dk");
+  expect(screen.getByRole("button", { name: "15 dakika sonra" })).toHaveTextContent("+15 dk");
+  await fireEvent.press(screen.getByRole("button", { name: "Mola" }));
+  expect(screen.getByRole("button", { name: "Kısalt" })).toHaveTextContent("-15 dk");
+  expect(screen.getByRole("button", { name: "Uzat" })).toHaveTextContent("+15 dk");
+});

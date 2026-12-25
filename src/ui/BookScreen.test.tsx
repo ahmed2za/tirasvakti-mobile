@@ -278,3 +278,10 @@ test("coming back leaves a day the owner chose", async () => {
   await app.comeBack();
   expect(screen.getByRole("header", { name: "Pazar, 20 Aralık" })).toBeOnTheScreen();
 });
+
+test("the new entry sheet closes with Cancel in English", async () => {
+  await show(fakeApi(), "en");
+  await fireEvent.press(await screen.findByRole("button", { name: "New entry" }));
+  expect(screen.getByRole("button", { name: "Cancel" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Keep" })).toBeNull();
+});

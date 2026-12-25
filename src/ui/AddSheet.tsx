@@ -203,7 +203,7 @@ export function AddSheet({
             />
             <Button
               kind="plain"
-              label={t("entry.keep")}
+              label={t("add.cancel")}
               disabled={saving}
               onPress={() => {
                 onClose(false);
@@ -237,15 +237,17 @@ interface StepperProps {
 }
 
 function Stepper({ label, value, less, more, onLess, onMore }: StepperProps) {
+  // Full names would wrap on a phone and split the value from its buttons.
+  const { t } = useLang();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <View style={styles.row}>
-        <Button kind="plain" label={less} onPress={onLess} />
+      <View style={styles.stepper}>
+        <Button kind="plain" label={t("add.minus")} accessibilityLabel={less} onPress={onLess} />
         <Text style={styles.value} accessibilityLabel={`${label}: ${value}`}>
           {value}
         </Text>
-        <Button kind="plain" label={more} onPress={onMore} />
+        <Button kind="plain" label={t("add.plus")} accessibilityLabel={more} onPress={onMore} />
       </View>
     </View>
   );
@@ -289,6 +291,7 @@ const styles = StyleSheet.create({
   field: { gap: space[1] },
   label: { fontFamily: fonts.textBold, fontSize: 15, color: colors.inkSoft },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] },
+  stepper: { flexDirection: "row", alignItems: "center", gap: space[2] },
   value: {
     minWidth: 72,
     textAlign: "center",
