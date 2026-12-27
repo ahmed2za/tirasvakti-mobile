@@ -97,7 +97,8 @@ export function AddSheet({
     <Modal
       animationType="slide"
       onRequestClose={() => {
-        onClose(false);
+        // A late answer would close whatever the owner opened next.
+        if (!saving) onClose(false);
       }}
       transparent
     >

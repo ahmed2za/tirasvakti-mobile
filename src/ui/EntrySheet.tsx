@@ -54,7 +54,8 @@ export function EntrySheet({ entry, services, api, onClose, onExpired, readOnly 
   }
 
   const close = () => {
-    onClose(changed);
+    // A late answer would close whatever the owner opened next.
+    if (!sending) onClose(changed);
   };
 
   return (
@@ -121,7 +122,7 @@ export function EntrySheet({ entry, services, api, onClose, onExpired, readOnly 
                 />
               </View>
             )}
-            <Button kind="plain" label={t("entry.close")} onPress={close} />
+            <Button kind="plain" label={t("entry.close")} disabled={sending} onPress={close} />
           </View>
         </ScrollView>
       </View>

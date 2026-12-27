@@ -120,3 +120,16 @@ test("a phone that cannot dial says so", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "+905551112233 numarasını ara" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Arama başlatılamadı.");
 });
+
+test("neither Kapat nor the back button closes the sheet while a cancel is sent", async () => {
+  const api = fakeApi();
+  api.cancel.mockReturnValue(new Promise(() => undefined));
+  const { onClose } = await open(booking(), api);
+  await fireEvent(screen.getByRole("header"), "requestClose");
+  expect(onClose).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole("button", { name: "Kaydı iptal et" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Evet, iptal et" }));
+  await fireEvent(screen.getByRole("header"), "requestClose");
+  await fireEvent.press(screen.getByRole("button", { name: "Kapat" }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

@@ -192,3 +192,15 @@ test("a phone that cannot name Istanbul's offset sends nothing and says so", asy
   );
   expect(onClose).not.toHaveBeenCalled();
 });
+
+test("the back button closes the form, but not while it is saving", async () => {
+  const api = fakeApi();
+  api.add.mockReturnValue(new Promise(() => undefined));
+  const { onClose } = await open(api);
+  await fillCustomer();
+  await fireEvent(screen.getByRole("header"), "requestClose");
+  expect(onClose).toHaveBeenCalledTimes(1);
+  await save();
+  await fireEvent(screen.getByRole("header"), "requestClose");
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
