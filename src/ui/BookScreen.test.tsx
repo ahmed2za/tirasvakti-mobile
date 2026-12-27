@@ -205,6 +205,7 @@ test("without a connection today's saved book is shown read only", async () => {
   api.bookings.mockRejectedValueOnce(new ApiError(0, "network"));
   await show(api);
   expect(await screen.findByRole("alert")).toHaveTextContent("Çevrimdışı. Son güncelleme 01:00");
+  expect(screen.getByRole("alert")).toHaveProp("accessibilityLiveRegion", "polite");
   expect(screen.queryByRole("button", { name: "Yeni kayıt" })).not.toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: /^09:00 ile 09:30 arası/ }));
   expect(screen.queryByRole("button", { name: "Kaydı iptal et" })).not.toBeOnTheScreen();
@@ -228,6 +229,7 @@ test("without a connection and no copy of that day the error stays", async () =>
   expect(await screen.findByRole("alert")).toHaveTextContent("Sunucuya ulaşılamadı.", {
     exact: false,
   });
+  expect(screen.getByRole("alert")).toHaveProp("accessibilityLiveRegion", "polite");
   expect(screen.queryByText("Ali Yılmaz")).not.toBeOnTheScreen();
 });
 

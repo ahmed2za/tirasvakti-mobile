@@ -192,7 +192,7 @@ export function AddSheet({
             </>
           )}
           {error !== null && (
-            <Text accessibilityRole="alert" style={styles.error}>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
               {t(error)}
             </Text>
           )}
@@ -245,7 +245,11 @@ function Stepper({ label, value, less, more, onLess, onMore }: StepperProps) {
       <Text style={styles.label}>{label}</Text>
       <View style={styles.stepper}>
         <Button kind="plain" label={t("add.minus")} accessibilityLabel={less} onPress={onLess} />
-        <Text style={styles.value} accessibilityLabel={`${label}: ${value}`}>
+        <Text
+          style={styles.value}
+          accessibilityLabel={`${label}: ${value}`}
+          accessibilityLiveRegion="polite"
+        >
           {value}
         </Text>
         <Button kind="plain" label={t("add.plus")} accessibilityLabel={more} onPress={onMore} />

@@ -138,7 +138,11 @@ export function BookScreen({ api, now, onExpired, onSignOut }: Props) {
       </View>
       {savedAt !== undefined && (
         <View style={styles.offline}>
-          <Text accessibilityRole="alert" style={styles.offlineText}>
+          <Text
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            style={styles.offlineText}
+          >
             {t("book.offline", { time: formatTime(savedAt, lang) })}
           </Text>
           <Button kind="plain" label={t("state.retry")} onPress={reload} />

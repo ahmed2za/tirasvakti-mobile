@@ -72,7 +72,7 @@ export function ErrorState({ code, onRetry }: { code: string; onRetry: () => voi
   const { t } = useLang();
   return (
     <View style={styles.center}>
-      <Text accessibilityRole="alert" style={styles.message}>
+      <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.message}>
         {t(errorKey(code))}
       </Text>
       <Button label={t("state.retry")} onPress={onRetry} />

@@ -78,7 +78,7 @@ export function EntrySheet({ entry, services, api, onClose, onExpired, readOnly 
             <Text style={styles.badge}>{t("entry.cancelledBadge")}</Text>
           )}
           {error !== null && (
-            <Text accessibilityRole="alert" style={styles.error}>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
               {t(error)}
             </Text>
           )}

@@ -119,6 +119,7 @@ test("a phone that cannot dial says so", async () => {
   await open();
   await fireEvent.press(screen.getByRole("button", { name: "+905551112233 numarasını ara" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Arama başlatılamadı.");
+  expect(screen.getByRole("alert")).toHaveProp("accessibilityLiveRegion", "polite");
 });
 
 test("neither Kapat nor the back button closes the sheet while a cancel is sent", async () => {

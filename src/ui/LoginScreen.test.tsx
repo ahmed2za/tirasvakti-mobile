@@ -41,6 +41,7 @@ test.each([
   await view;
   await fillAndSubmit();
   expect(await screen.findByText(message)).toBeOnTheScreen();
+  expect(screen.getByRole("alert")).toHaveProp("accessibilityLiveRegion", "polite");
   expect(onSignedIn).not.toHaveBeenCalled();
 });
 

@@ -86,7 +86,7 @@ export function LoginScreen({ api, onSignedIn, notice }: Props) {
           />
         </View>
         {error !== null && (
-          <Text accessibilityRole="alert" style={styles.error}>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
             {t(error)}
           </Text>
         )}

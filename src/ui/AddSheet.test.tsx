@@ -204,3 +204,11 @@ test("the back button closes the form, but not while it is saving", async () => 
   await fireEvent(screen.getByRole("header"), "requestClose");
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+test("a screen reader speaks the error and the new time", async () => {
+  await open();
+  await save();
+  expect(screen.getByRole("alert")).toHaveProp("accessibilityLiveRegion", "polite");
+  await fireEvent.press(screen.getByRole("button", { name: "15 dakika sonra" }));
+  expect(screen.getByLabelText("Saat: 09:15")).toHaveProp("accessibilityLiveRegion", "polite");
+});
