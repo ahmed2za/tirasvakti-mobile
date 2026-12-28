@@ -236,7 +236,7 @@ test("without a connection and no copy of that day the error stays", async () =>
 function watchAppState() {
   const listeners: ((status: AppStateStatus) => void)[] = [];
   const remove = jest.fn();
-  jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+  jest.spyOn(AppState, "addEventListener").mockImplementationOnce((_type, listener) => {
     listeners.push(listener);
     return { remove };
   });

@@ -32,7 +32,7 @@ test("shows the time, customer, service and where it was booked", async () => {
 });
 
 test("the call button dials the customer", async () => {
-  const dial = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  const dial = jest.spyOn(Linking, "openURL").mockResolvedValueOnce(undefined);
   await open();
   await fireEvent.press(screen.getByRole("button", { name: "+905551112233 numarasını ara" }));
   expect(dial).toHaveBeenCalledWith("tel:+905551112233");
